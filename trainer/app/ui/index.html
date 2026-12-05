@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MicLab · 训练音色</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="gate" class="gate">
+    <div class="gate-card">
+      <div class="brand">MICLAB <span>/ TRAINER</span></div>
+      <h1>训练音色使用协议</h1>
+      <p class="lead">请在使用本地训练功能前完整阅读。本工具不会上传你的音频。</p>
+      <div class="agreement">
+        <h3>一、协议主体</h3>
+        <p>本工具由 MicLab 作者提供，仅用于本地音色建模。MeanVC2 引擎、MeanVC2-ONNX 转换图及说话人编码器分别遵循其原作者与第三方许可证；本工具与原作者不存在隶属或背书关系。</p>
+        <h3>二、音频授权</h3>
+        <p>你保证对所上传的音频拥有合法使用权，并已取得音频中说话人的明确同意。禁止使用他人声音进行冒充、诈骗、骚扰、侮辱、虚假宣传或其他违法活动。</p>
+        <h3>三、双神模型与本地训练</h3>
+        <p>本工具不包含、不下载、不提供作者的“双神”模型。想要更好的模型音色，请联系原作者。本工具提供的是本地轻量音色建模，效果可能低于双神模型，但无需租用显卡。</p>
+        <h3>四、模型下载</h3>
+        <p>训练所需的公开说话人模型从 Hugging Face 或国内镜像下载，遵循 Apache-2.0 / CC BY-SA 3.0 等对应许可证。下载文件仅用于本机训练，不得单独转售或重新分发模型权重。</p>
+        <h3>五、训练结果</h3>
+        <p>生成的音色文件仅供你个人在 MicLab 中使用。未经作者书面许可，不得将训练结果、工具或模型打包出售、公开分发或用于商业服务。默认输出到 MicLab 音色库，也可选择其他文件夹。</p>
+        <h3>六、隐私与数据</h3>
+        <p>音频、声纹和训练结果均在本地处理，本工具不会上传到服务器。请自行备份重要音频；删除音色文件后无法恢复。</p>
+        <h3>七、免责声明</h3>
+        <p>本工具按“现状”提供，不保证训练效果、兼容性或无中断运行。因使用本工具产生的法律责任由使用者承担。作者保留随时修改协议和停止分发的权利。</p>
+      </div>
+      <label class="check"><input id="agree-1" type="checkbox" /> 我已阅读并同意上述协议</label>
+      <label class="check"><input id="agree-2" type="checkbox" /> 我同意从国内镜像或国外链路下载训练所需模型</label>
+      <div id="gate-error" class="error"></div>
+      <button id="gate-accept" class="primary" disabled>同意并继续</button>
+    </div>
+  </div>
+
+  <main id="app" class="app hidden">
+    <header>
+      <div>
+        <div class="brand">MICLAB <span>/ TRAINER</span></div>
+        <h1>训练音色</h1>
+      </div>
+      <div class="header-note">本地处理 · 不上传音频</div>
+    </header>
+
+    <div id="error" class="error hidden"></div>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>1. 训练模型</h2>
+          <p class="muted">需要本地说话人模型；支持断点续传。</p>
+        </div>
+        <span id="model-badge" class="badge">检测中</span>
+      </div>
+      <div id="model-detail" class="muted small"></div>
+      <div class="source-row">
+        <label><input type="radio" name="mirror" value="domestic" checked /> 国内加速</label>
+        <label><input type="radio" name="mirror" value="foreign" /> 国外链路</label>
+        <button id="download" class="secondary">下载 / 校验模型</button>
+      </div>
+      <div id="download-progress" class="progress hidden"><div></div></div>
+      <div id="download-text" class="muted small"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>2. 上传一个音频</h2>
+          <p class="muted">仅支持一个 MP3 / WAV；建议 5–25 秒清晰人声。</p>
+        </div>
+      </div>
+      <div id="audio-empty" class="drop">
+        <button id="pick-audio" class="secondary">选择音频</button>
+        <div class="muted small">一次只能训练一个音色</div>
+      </div>
+      <div id="audio-file" class="file hidden">
+        <div class="file-name" id="audio-name"></div>
+        <button id="remove-audio" class="text-btn">移除</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>3. 输出位置</h2>
+          <p class="muted">默认写入 MicLab 音色库，训练完成后自动刷新。</p>
+        </div>
+      </div>
+      <div class="source-row">
+        <label><input type="radio" name="out" value="default" checked /> MicLab 音色库</label>
+        <label><input type="radio" name="out" value="custom" /> 指定文件夹</label>
+        <button id="pick-out" class="text-btn hidden">选择文件夹</button>
+      </div>
+      <div id="out-path" class="muted small"></div>
+    </section>
+
+    <section class="card train-card">
+      <div class="card-head">
+        <div>
+          <h2>4. 开始训练</h2>
+          <p class="muted">本地轻量建模；双神模型不包含在本工具中。</p>
+        </div>
+      </div>
+      <div id="train-progress" class="progress hidden"><div></div></div>
+      <div id="train-text" class="muted small"></div>
+      <div class="actions">
+        <button id="start" class="primary" disabled>开始训练</button>
+        <button id="open-out" class="secondary hidden">打开输出文件夹</button>
+      </div>
+      <div id="result" class="result hidden"></div>
+    </section>
+
+    <footer>
+      想要更好的模型音色？请联系 MeanVC2 原作者。本工具只做本地轻量建模。
+    </footer>
+  </main>
+
+  <script src="main.js"></script>
+</body>
+</html>

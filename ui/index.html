@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MicLab</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark">M</div>
+        <div>
+          <div class="name">MicLab</div>
+          <div class="sub">REAL-TIME VOICE</div>
+        </div>
+      </div>
+      <div class="page-title">保存设置</div>
+      <div class="top-right">
+        <span id="pill" class="pill">初始化</span>
+        <button id="apply" class="primary top-apply">保存设置</button>
+        <button id="settings-open" class="icon-btn" title="设置">⚙</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button id="tab-live" class="active" data-page="live">实时变声</button>
+      <button id="tab-file" data-page="file">文件转换</button>
+    </nav>
+
+    <main id="page-live">
+      <section class="hero card">
+        <div class="hero-main">
+          <div class="eyebrow">MicyWMD</div>
+          <h1 id="hero-title">正在启动</h1>
+          <p id="hero-sub">正在连接推理进程与音频设备</p>
+        </div>
+        <label class="switch big" title="开启/关闭 MicyWMD">
+          <input id="micywmd" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </section>
+
+      <div id="error" class="error hidden"></div>
+
+      <div class="workspace">
+        <div class="left-col">
+          <section class="card">
+            <div class="card-head">
+              <h2>音频设备</h2>
+              <div class="head-actions">
+                <button id="monitor" class="text-btn" title="监听">监听</button>
+                <button id="refresh-devices" class="text-btn">刷新</button>
+              </div>
+            </div>
+            <label class="field">
+              <span>输入设备</span>
+              <select id="input-device"></select>
+            </label>
+            <label class="field">
+              <span>输出设备</span>
+              <select id="output-device"></select>
+            </label>
+            <p class="hint">输出请选择 Voicemeeter / VB-CABLE 的输入端点；在 OBS/游戏里选择它对应的录制端点。</p>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>推理</h2>
+              <span id="provider" class="mono muted">—</span>
+            </div>
+            <div class="field">
+              <span>延迟预设</span>
+              <div class="segmented" id="preset">
+                <button data-value="120">120ms</button>
+                <button data-value="40">40ms</button>
+              </div>
+            </div>
+            <div class="field">
+              <span>步数 <em id="steps-value">2</em></span>
+              <input id="steps" type="range" min="1" max="4" step="1" />
+            </div>
+            <div class="field">
+              <span>后端（自动线程：GPU 辅助 1 线程 / 纯 CPU 最优线程）</span>
+              <div class="segmented" id="backend">
+                <button data-value="cpu">CPU</button>
+                <button data-value="cpu_gpu">CPU + GPU</button>
+              </div>
+            </div>
+            <div class="row compact">
+              <div>
+                <div class="row-title">游戏模式</div>
+                <div class="muted">根据延迟自动调度并记住最佳方案</div>
+              </div>
+              <label class="switch"><input id="game_mode" type="checkbox" /><span class="slider"></span></label>
+            </div>
+          </section>
+        </div>
+
+        <section class="card voice-card">
+          <div class="card-head">
+            <h2>音色库</h2>
+            <div class="head-actions">
+              <div class="segmented mini" id="voice-cols">
+                <button data-cols="3">3列</button>
+                <button data-cols="4" class="active">4列</button>
+                <button data-cols="5">5列</button>
+              </div>
+              <button id="open-voices" class="text-btn">打开音色库</button>
+              <button id="open-trainer-main" class="text-btn train-entry">训练音色</button>
+            </div>
+          </div>
+          <div id="voice-notice" class="voice-notice hidden">
+            <span id="voice-notice-text"></span>
+            <button id="voice-notice-close" class="text-btn" title="知道了">×</button>
+          </div>
+          <div id="drop" class="drop">
+            <strong id="voice-name">未选择音色</strong>
+            <span>拖入 .mvt；同名 PNG/JPG 为封面，同名 TXT/MD/JSON 为详细描述</span>
+          </div>
+          <input id="voice-search" class="search" type="search" placeholder="搜索音色…" />
+          <div id="voices" class="voice-list"></div>
+          <div class="voice-footer">
+            <span>想要其他音色？请联系作者</span>
+            <span>B站：元宝的癫疯日记 · 抖音：怨包的癫疯日记</span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <main id="page-file" class="hidden">
+      <div id="file-error" class="error hidden"></div>
+      <div class="workspace file-workspace">
+        <section class="card input-pane">
+          <div class="card-head"><h2>输入音频</h2><button id="clear-files" class="text-btn">清空</button></div>
+          <div class="input-preview">
+            <div class="preview-label">变声播放器</div>
+            <audio id="input-audio" controls preload="metadata"></audio>
+          </div>
+          <div id="test-audio-buttons" class="test-audios"></div>
+          <div id="file-drop" class="drop file-drop">
+            <strong>拖入 MP3 / WAV</strong>
+            <span>支持批量；转换前不会改动原文件</span>
+          </div>
+          <div class="file-batch">
+            <label><input id="select-all-files" type="checkbox" />全选</label>
+            <button id="delete-selected-files" class="text-btn">删除选中</button>
+          </div>
+          <div id="file-list" class="file-list"></div>
+          <div class="file-controls">
+            <label class="field">
+              <span>转换音色</span>
+              <select id="file-voice"></select>
+            </label>
+            <label class="field">
+              <span>输出格式</span>
+              <select id="file-format" class="format-select">
+                <option value="wav">WAV</option>
+                <option value="mp3">MP3</option>
+              </select>
+            </label>
+          </div>
+          <button id="convert-files" class="primary">开始转换</button>
+        </section>
+        <section class="card output-pane">
+          <div class="card-head">
+            <h2>输出 / 历史记录</h2>
+            <div class="head-actions">
+              <button id="download-all" class="text-btn">全部下载</button>
+              <button id="open-output" class="text-btn">打开文件夹</button>
+            </div>
+          </div>
+          <div class="audio-preview">
+            <audio id="preview-audio" controls preload="metadata"></audio>
+            <div id="preview-meta" class="preview-meta">选择一个历史记录进行预览</div>
+          </div>
+          <div class="history-head">
+            <span id="convert-status" class="mono muted">历史记录</span>
+          </div>
+          <div id="history-list" class="history-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <span>MicLab 0.1</span>
+      <button id="up-link" class="text-btn">B站空间：元宝的癫疯日记</button>
+      <button id="open-log" class="text-btn muted" title="打开当前账号的运行日志">查看日志</button>
+      <span id="footer-note" class="muted">本地处理 · 音频不会上传到服务器</span>
+    </footer>
+  </div>
+
+  <div id="settings" class="modal hidden">
+    <div class="modal-card">
+      <div class="card-head">
+        <h2>设置</h2>
+        <button id="settings-close" class="icon-btn" title="关闭">✕</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="row-title">开机自启动</div>
+          <div id="autostart-sub" class="muted">查询中</div>
+        </div>
+        <label class="switch"><input id="autostart" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div id="autostart-blocked" class="blocked hidden">
+        <span>已被系统/其他软件阻止</span>
+        <button id="re-enable" class="text-btn">重新启用</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="row-title">启动时隐藏到托盘</div>
+          <div class="muted">适合开机自启动</div>
+        </div>
+        <label class="switch"><input id="start_minimized" type="checkbox" /><span class="slider"></span></label>
+      </div>
+      <div class="row">
+        <div>
+          <div class="row-title">主题</div>
+          <div class="muted">黑白两色</div>
+        </div>
+        <button id="theme" class="text-btn">切换</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="row-title">UP 主空间</div>
+          <div class="muted">B站：元宝的癫疯日记</div>
+        </div>
+        <button id="up-link-settings" class="text-btn">打开</button>
+      </div>
+      <div class="row">
+        <div>
+          <div class="row-title">训练音色</div>
+          <div class="muted">本地训练工具（另开窗口）</div>
+        </div>
+        <button id="open-trainer" class="text-btn">打开</button>
+      </div>
+      <div class="diag">
+        <div><span>推理进程</span><span id="worker" class="mono">—</span></div>
+        <div><span>音频状态</span><span id="audio" class="mono">—</span></div>
+        <div><span>引擎</span><span id="engine" class="mono">—</span></div>
+        <div><span>监听</span><span id="monitor-state" class="mono">关闭</span></div>
+      </div>
+      <div class="modal-actions">
+        <button id="settings-done" class="primary">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="eula" class="modal eula hidden">
+    <div class="eula-card">
+      <div class="card-head">
+        <h2>用户协议与免责声明</h2>
+        <span class="pill">首次使用</span>
+      </div>
+      <pre id="eula-text">加载协议中…</pre>
+      <label class="eula-check">
+        <input id="eula-check" type="checkbox" />
+        <span>我已完整阅读并同意上述用户协议与免责声明</span>
+      </label>
+      <div class="modal-actions">
+        <button id="eula-exit" class="text-btn">不同意并退出</button>
+        <button id="eula-accept" class="primary" disabled>同意并进入</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fix-notice" class="modal fix-modal hidden">
+    <div class="modal-card fix-card">
+      <div class="card-head">
+        <h2>修复说明 · 0.1.1</h2>
+        <span class="pill">首次启动</span>
+      </div>
+      <div class="fix-list">
+        <p><b>1. 纯 CPU 电脑无法选择纯 CPU 推理</b></p>
+        <p>修复了一选 CPU 就被改成 CPU + GPU、导致无 GPU 电脑报错的问题。现在没有 GPU 时会自动回退到纯 CPU，也可以稳定地手动选择 CPU。</p>
+        <p><b>2. 音色过一段时间总是变回「元宝」、其他换不了</b></p>
+        <p>修复了音色被悄悄打回默认音色的问题。现在音色失效时会优先找回原音色；找不到会在界面上明确提示，不再一声不吭。</p>
+      </div>
+      <div class="fix-quip">吐槽：这个月吃KFC吃多了，月末又要吃土了</div>
+      <div class="modal-actions">
+        <button id="fix-notice-close" class="primary">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading" class="loading hidden">
+    <div class="loading-card">
+      <div class="spinner"></div>
+      <strong>加载中…</strong>
+      <span>正在加载模型 / 切换推理配置，请稍候，不要关闭窗口。</span>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
